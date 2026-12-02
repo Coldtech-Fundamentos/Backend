@@ -37,6 +37,8 @@ Backend/
 ├── src/                    # Monolith source
 └── services/
     ├── api-gateway/
+    ├── iam-service/
+    ├── assets-service/
     └── reporting-service/
 ~~~
 
