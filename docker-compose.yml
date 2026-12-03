@@ -19,11 +19,13 @@ services:
       MONOLITH_URL: http://monolith:8081
       IAM_SERVICE_URL: http://iam-service:8082
       ASSETS_SERVICE_URL: http://assets-service:8083
+      MONITORING_SERVICE_URL: http://monitoring-service:8084
       REPORTING_SERVICE_URL: http://reporting-service:8085
     depends_on:
       - monolith
       - iam-service
       - assets-service
+      - monitoring-service
       - reporting-service
 
   monolith:
@@ -61,6 +63,17 @@ services:
       ASSETS_JWT_SECRET: ${ASSETS_JWT_SECRET:?Set the Assets JWT key}
     depends_on:
       assets-db:
+        condition: service_healthy
+
+  monitoring-service:
+    build: ./services/monitoring-service
+    environment:
+      MONITORING_DB_HOST: monitoring-db
+      MONITORING_DB_USERNAME: ${MONITORING_DB_USERNAME:?Set the Monitoring database user}
+      MONITORING_DB_PASSWORD: ${MONITORING_DB_PASSWORD:?Set the Monitoring database password}
+      MONITORING_JWT_SECRET: ${MONITORING_JWT_SECRET:?Set the Monitoring JWT key}
+    depends_on:
+      monitoring-db:
         condition: service_healthy
 
   reporting-service:
@@ -104,6 +117,16 @@ services:
     volumes:
       - assets-db:/var/lib/mysql
 
+  monitoring-db:
+    <<: *mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LOCAL_MYSQL_ROOT_PASSWORD:?Set a local MySQL root password}
+      MYSQL_DATABASE: frigora_monitoring_db
+      MYSQL_USER: ${MONITORING_DB_USERNAME:?Set the Monitoring database user}
+      MYSQL_PASSWORD: ${MONITORING_DB_PASSWORD:?Set the Monitoring database password}
+    volumes:
+      - monitoring-db:/var/lib/mysql
+
   reporting-db:
     <<: *mysql
     environment:
@@ -118,4 +141,5 @@ volumes:
   monolith-db:
   iam-db:
   assets-db:
+  monitoring-db:
   reporting-db:

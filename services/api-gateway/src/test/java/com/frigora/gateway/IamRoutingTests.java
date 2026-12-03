@@ -23,6 +23,7 @@ class IamRoutingTests {
     private static final HttpServer IAM = upstream("iam");
     private static final HttpServer MONOLITH = upstream("monolith");
     private static final HttpServer ASSETS = upstream("assets");
+    private static final HttpServer MONITORING = upstream("monitoring");
     private static final HttpServer REPORTING = upstream("reporting");
     @LocalServerPort int port;
 
@@ -58,6 +59,7 @@ class IamRoutingTests {
         properties.add("IAM_SERVICE_URL", () -> url(IAM));
         properties.add("MONOLITH_URL", () -> url(MONOLITH));
         properties.add("ASSETS_SERVICE_URL", () -> url(ASSETS));
+        properties.add("MONITORING_SERVICE_URL", () -> url(MONITORING));
         properties.add("REPORTING_SERVICE_URL", () -> url(REPORTING));
     }
 
@@ -70,11 +72,12 @@ class IamRoutingTests {
         IAM.stop(0);
         MONOLITH.stop(0);
         ASSETS.stop(0);
+        MONITORING.stop(0);
         REPORTING.stop(0);
     }
 
     @Test
-    void swaggerUiUsesGatewayRoutesForAllThreeSpecifications() throws Exception {
+    void swaggerUiUsesGatewayRoutesForIndependentServices() throws Exception {
         var client = HttpClient.newHttpClient();
         var config =
                 client.send(
@@ -86,7 +89,7 @@ class IamRoutingTests {
                                 .build(),
                         HttpResponse.BodyHandlers.ofString());
         assertThat(config.statusCode()).isEqualTo(200);
-        for (String service : List.of("iam", "assets", "reporting")) {
+        for (String service : List.of("iam", "assets", "reporting", "monitoring")) {
             String path = "/openapi/" + service;
             assertThat(config.body()).contains(path);
             var response =
@@ -98,6 +101,21 @@ class IamRoutingTests {
             assertThat(response.headers().firstValue("X-Upstream")).contains(service);
             assertThat(response.headers().firstValue("X-Path")).contains("/v3/api-docs");
         }
+    }
+
+    @Test
+    void monitoringRoutePreservesEquipmentFilter() throws Exception {
+        String path = "/api/v1/alert?equipmentId=2147483648";
+        var response =
+                HttpClient.newHttpClient()
+                        .send(
+                                HttpRequest.newBuilder(
+                                                URI.create("http://localhost:" + port + path))
+                                        .build(),
+                                HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("X-Upstream")).contains("monitoring");
+        assertThat(response.headers().firstValue("X-Path")).contains(path);
     }
 
     @Test
