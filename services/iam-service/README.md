@@ -126,26 +126,7 @@ It verifies legacy-mode 401 and integrated-mode 200 without authentication looku
 Gateway tests use disposable HTTP upstreams and exercise default and opted-in
 routing. H2 and these upstreams do not certify MySQL or end-to-end deployment.
 
-The optional HTTP regression launches all four packaged applications with separate
-in-memory H2 databases, ephemeral ports and an ephemeral signing key:
-
-```powershell
-./mvnw.cmd '-Dtest=ControllerIdentityTests,JwtIdentityModeTests,AuthenticatedIdentityTests,TokenServiceImplTests,ReportAuthorizationTests' package
-./mvnw.cmd -f services/iam-service/pom.xml package
-./mvnw.cmd -f services/reporting-service/pom.xml package
-./mvnw.cmd -f services/api-gateway/pom.xml package
-python tools/verify_iam_integration.py --java /path/to/jdk/bin/java
-```
-
-The script injects H2 through the Boot PropertiesLauncher only for this test;
-no production H2 dependency is added. It disables documentation during the run,
-creates only synthetic data, checks the empty monolith user table, authenticates
-through Gateway, persists/reads a report and site, verifies owner-scoped lists,
-rejects an invalid JWT and restarts the monolith in legacy mode. It terminates
-only its own processes. It does not assert a production role policy or MySQL.
-
-Local MySQL end-to-end remains pending: authorized isolated schemas and credentials
-were not available in the execution environment. Do not use the configured remote
-database. The pending check is Gateway login to IAM, then Reporting creation with
-that JWT and a SQL read confirming the row in frigora_reporting_db.
-Docker, Railway and real-user data transfer are outside this stage.
+For local MySQL integration, see the Compose setup in the [root README](../../README.md).
+An end-to-end check should sign in through the Gateway, create a report using
+the returned JWT, and read it back as the same owner. Use synthetic accounts
+and the isolated local MySQL databases.

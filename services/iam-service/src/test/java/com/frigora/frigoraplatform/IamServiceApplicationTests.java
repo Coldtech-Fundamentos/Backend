@@ -49,6 +49,18 @@ public class IamServiceApplicationTests {
     }
 
     @Test
+    void exposesOpenApiWithPublicLoginAndGatewayRelativeServer() throws Exception {
+        var response = get("/v3/api-docs", null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        var spec = json.readTree(response.body());
+        assertThat(spec.at("/servers/0/url").asText()).isEqualTo("/");
+        assertThat(spec.at("/paths/~1api~1v1~1authentication~1sign-in/post/security").isArray())
+                .isTrue();
+        assertThat(spec.at("/paths/~1api~1v1~1authentication~1sign-in/post/security").size())
+                .isZero();
+    }
+
+    @Test
     void registrationLoginRolesAndUserRoutesPreserveContracts() throws Exception {
         for (String role : new String[] {"Owner", "Provider"}) {
             var registration = post("sign-up", """

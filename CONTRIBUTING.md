@@ -4,7 +4,7 @@ Thank you for contributing to Frigora Platform. This guide describes the develop
 
 ## Development setup
 
-Use JDK 21 and the Maven Wrapper at the repository root. The root POM builds the monolith; the API Gateway and Reporting Service are independent Maven projects and are not included in the root POM.
+Use JDK 21 and the Maven Wrapper at the repository root. The root POM builds the monolith; everything under `services/` has an independent Maven build. To run the whole stack locally, see [the Compose setup](README.md#run-the-local-stack). For native Maven runs, pass the values from an appropriate local `.env` as environment variables to the process or IDE; Maven does not load `.env` automatically.
 
 From the repository root, run checks for the module you change:
 
@@ -19,22 +19,27 @@ Each independent service requires its own `pom.xml`; these files are source conf
 
 | Application | POM | Local configuration |
 | --- | --- | --- |
-| Monolith | `pom.xml` | Set `PORT=8081`, an authorized local test datasource, `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`, and `AUTHORIZATION_JWT_SECRET` |
-| API Gateway | `services/api-gateway/pom.xml` | Port 8080; optional `MONOLITH_URL`, `REPORTING_SERVICE_URL`, `ASSETS_SERVICE_URL`, and `ANGULAR_ORIGIN`; extracted routes default to the monolith |
+| Monolith | `pom.xml` | Set `PORT=8081`, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, and `AUTHORIZATION_JWT_SECRET`; use a preinitialized local test schema |
+| API Gateway | `services/api-gateway/pom.xml` | Port 8080; `MONOLITH_URL` defaults to localhost:8081 and `REPORTING_SERVICE_URL` to localhost:8085; see the opt-in routes below |
 | Reporting Service | `services/reporting-service/pom.xml` | Port 8085; requires `REPORTING_DB_USERNAME`, `REPORTING_DB_PASSWORD`, and `REPORTING_JWT_SECRET`; optional host and port default to localhost:3306 |
 | IAM Service | `services/iam-service/pom.xml` | Port 8082; requires `IAM_DB_USERNAME`, `IAM_DB_PASSWORD`, `IAM_JWT_SECRET`; optional `IAM_DB_HOST`, `IAM_DB_PORT`; exclusive `frigora_iam_db` schema |
 | Assets Service | `services/assets-service/pom.xml` | Port 8083; requires `ASSETS_DB_USERNAME`, `ASSETS_DB_PASSWORD`, and `ASSETS_JWT_SECRET`; optional `ASSETS_DB_HOST`, `ASSETS_DB_PORT`; exclusive `frigora_assets_db` schema |
+| Monitoring Service | `services/monitoring-service/pom.xml` | Port 8084; requires `MONITORING_DB_USERNAME`, `MONITORING_DB_PASSWORD`, and `MONITORING_JWT_SECRET`; optional `MONITORING_DB_HOST`, `MONITORING_DB_PORT`; exclusive `frigora_monitoring_db` schema |
+| Service Requests | `services/service-requests-service/pom.xml` | Port 8086; `SERVICE_REQUESTS_DB_USERNAME`, `SERVICE_REQUESTS_DB_PASSWORD`, `IAM_JWT_SECRET`; optional `SERVICE_REQUESTS_DB_HOST`, `SERVICE_REQUESTS_DB_PORT`; exclusive `frigora_service_requests_db` schema |
+| Technicians | `services/technicians-service/pom.xml` | Port 8087; `TECHNICIANS_DB_USERNAME`, `TECHNICIANS_DB_PASSWORD`, `IAM_JWT_SECRET`; optional `TECHNICIANS_DB_HOST`, `TECHNICIANS_DB_PORT`; exclusive `frigora_technicians_db` schema |
+| Feedback | `services/feedback-service/pom.xml` | Port 8088; `FEEDBACK_DB_USERNAME`, `FEEDBACK_DB_PASSWORD`, `IAM_JWT_SECRET`; optional `FEEDBACK_DB_HOST`, `FEEDBACK_DB_PORT`; exclusive `frigora_feedback_db` schema |
 
-Gateway optionally accepts `IAM_SERVICE_URL` to route authentication and users to
-IAM Service and `ASSETS_SERVICE_URL` to route sites and equipment to Assets for
-local tests; both default to `MONOLITH_URL`. Read
+Gateway optionally accepts `IAM_SERVICE_URL`, `ASSETS_SERVICE_URL`,
+`MONITORING_SERVICE_URL`, `SERVICE_REQUESTS_SERVICE_URL`, `TECHNICIANS_SERVICE_URL`
+and `FEEDBACK_SERVICE_URL` to route the corresponding endpoints to the extracted
+services; otherwise those API routes use `MONOLITH_URL`. Service Requests uses
+the IAM, Assets and Technicians URLs for validation, and Feedback uses
+`SERVICE_REQUESTS_SERVICE_URL`. During native runs these clients default to the
+local service ports listed above. Read
 [the IAM transition and test setup](services/iam-service/README.md) before
 opting in. The monolith also requires `MONOLITH_JWT_IDENTITY_ENABLED=true` and the
 same external HMAC key in `AUTHORIZATION_JWT_SECRET` to accept IAM-only users.
-The Assets route remains on the monolith until `ASSETS_SERVICE_URL` is explicitly
-configured; general `/api/**` traffic remains on the monolith.
-
-Reporting and Assets each use separate databases. Flyway initializes their empty schemas and Hibernate validates them. Supply the same test HMAC key as the IAM issuer externally. Automated service tests use H2 and do not establish real MySQL compatibility. Gateway tests use temporary HTTP destinations; integration with the real services still requires an authorized local environment.
+The independent services use separate databases. Flyway initializes their empty schemas and Hibernate validates them. Supply the same test HMAC key as the IAM issuer externally. Automated service tests use H2 and do not establish real MySQL compatibility. Gateway tests use temporary HTTP destinations; integration with the real services requires an authorized local environment.
 
 ## Architecture and code
 
@@ -61,7 +66,7 @@ Reporting and Assets each use separate databases. Flyway initializes their empty
 ## Data and secrets
 
 - Use only authorized local test databases and synthetic data for development.
-- The current monolith configuration uses `ddl-auto=update`. Before starting it locally, configure an authorized test datasource and use `ddl-auto=validate`.
+- The monolith uses `ddl-auto=validate`. Compose enables Flyway for the isolated legacy database; use an explicitly initialized schema in other environments.
 - Do not run destructive SQL or migrations against remote databases or real data.
 - Do not enable dual writes between the monolith and an extracted service. Define and review a migration, cutover, and rollback plan before transferring data ownership.
 - Never commit credentials, JWT secrets, local environment files, or sensitive logs.

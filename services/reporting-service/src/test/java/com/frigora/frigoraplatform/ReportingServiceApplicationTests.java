@@ -109,6 +109,23 @@ class ReportingServiceApplicationTests {
     }
 
     @Test
+    void exposesOpenApiWithoutOpeningReportEndpoints() throws Exception {
+        var response =
+                client.send(
+                        HttpRequest.newBuilder(
+                                        URI.create("http://localhost:" + port + "/v3/api-docs"))
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(200);
+        var spec = json.readTree(response.body());
+        assertThat(spec.at("/paths/~1api~1v1~1reports/get").isObject()).isTrue();
+        assertThat(spec.at("/servers/0/url").asText()).isEqualTo("/");
+        assertThat(spec.at("/components/securitySchemes/bearerAuth/scheme").asText())
+                .isEqualTo("bearer");
+        assertThat(request("GET", "", null, null).statusCode()).isEqualTo(401);
+    }
+
+    @Test
     void fullApplicationStartsAndCreatesReadsUpdatesAndDeletesWithExistingContract()
             throws Exception {
         var jwt = token(101);
