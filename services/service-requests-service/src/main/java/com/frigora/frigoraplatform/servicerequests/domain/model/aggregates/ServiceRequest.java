@@ -33,6 +33,15 @@ public class ServiceRequest extends AuditableAbstractAggregateRoot<ServiceReques
     @AttributeOverride(name = "value", column = @Column(name = "assigned_to"))
     private AssignedTo assignedTo;
 
+    @Column(name = "site_name")
+    private String siteName;
+
+    @Column(name = "equipment_name")
+    private String equipmentName;
+
+    @Column(name = "technician_name")
+    private String technicianName;
+
     @Column(name = "origin")
     private String origin;
 
@@ -66,7 +75,11 @@ public class ServiceRequest extends AuditableAbstractAggregateRoot<ServiceReques
             String origin,
             ServiceRequestType.EServiceRequestType type,
             ServiceRequestPriority.EServiceRequestPriority priority,
-            String description) {
+            String description,
+            String siteName,
+            String equipmentName) {
+        this.siteName = siteName;
+        this.equipmentName = equipmentName;
         this.requesterId = new RequesterId(requesterId);
         this.siteId = new SiteId(siteId);
         this.equipmentId = new EquipmentId(equipmentId);
@@ -92,7 +105,8 @@ public class ServiceRequest extends AuditableAbstractAggregateRoot<ServiceReques
         this.canceledAt = LocalDateTime.now(Clock.systemUTC());
     }
 
-    public void assignTechnician(int technicianId) {
+    public void assignTechnician(int technicianId, String technicianName) {
+        this.technicianName = technicianName;
         this.technicianId = new TechnicianId(technicianId);
         this.status =
                 new ServiceRequestStatus(ServiceRequestStatus.EServiceRequestStatus.IN_PROGRESS);

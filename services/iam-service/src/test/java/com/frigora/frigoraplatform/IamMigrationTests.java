@@ -21,7 +21,7 @@ class IamMigrationTests {
         var database = database();
         var flyway = Flyway.configure().dataSource(database).locations("classpath:db/migration")
                 .cleanDisabled(true).baselineOnMigrate(false).load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
         try (var connection = database.getConnection(); var statement = connection.createStatement()) {
             statement.executeUpdate("""
                     INSERT INTO users (id, username, password, role, created_at, updated_at)

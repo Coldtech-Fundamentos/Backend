@@ -7,6 +7,8 @@ import com.frigora.frigoraplatform.assets.interfaces.rest.transform.AssetsResour
 import com.frigora.frigoraplatform.shared.infrastructure.security.AuthenticatedUser;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -74,9 +76,24 @@ public class EquipmentController {
                         resource.name(),
                         resource.manufacturer(),
                         resource.online(),
-                        ownerId);
+                        ownerId, resource.currentTemperature());
         var body = AssetsResourceAssembler.toResource(item);
         return ResponseEntity.created(URI.create("/api/v1/equipment/" + body.id())).body(body);
+    }
+
+    public record TemperatureInput(@NotNull Double temperature) {}
+
+    @GetMapping("/readings")
+    public List<EquipmentService.Reading> readings(@RequestParam(required = false) Long equipmentId,
+            Authentication authentication) {
+        return equipment.readings(AuthenticatedUser.requireUserId(authentication), equipmentId);
+    }
+
+    @PostMapping("/{id}/readings")
+    public ResponseEntity<EquipmentService.Reading> recordReading(@PathVariable long id,
+            @Valid @RequestBody TemperatureInput input, Authentication authentication) {
+        return ResponseEntity.of(equipment.recordReading(id,
+                AuthenticatedUser.requireUserId(authentication), input.temperature()));
     }
 
     @DeleteMapping("/{id}")

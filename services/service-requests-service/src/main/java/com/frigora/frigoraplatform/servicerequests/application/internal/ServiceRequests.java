@@ -40,7 +40,7 @@ public class ServiceRequests {
                         && command.requesterId() != actor.userId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        references.verifyCreation(
+        var assets = references.verifyCreation(
                 actor.userId(),
                 command.siteId(),
                 command.equipmentId(),
@@ -55,7 +55,9 @@ public class ServiceRequests {
                         command.origin(),
                         command.type(),
                         command.priority(),
-                        command.description()));
+                        command.description(),
+                        assets.siteName(),
+                        assets.equipmentName()));
     }
 
     public ServiceRequest get(int id, JwtIdentity actor) {
@@ -126,8 +128,8 @@ public class ServiceRequests {
             return request;
         }
         requireState(current == ACCEPTED);
-        references.verifyTechnician(actor.userId(), technicianId, authorization);
-        request.assignTechnician(technicianId);
+        var name = references.verifyTechnician(actor.userId(), technicianId, authorization);
+        request.assignTechnician(technicianId, name);
         return request;
     }
 

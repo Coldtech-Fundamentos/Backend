@@ -43,6 +43,15 @@ public class UserCommandServiceImpl implements UserCommandService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
+    public Optional<String> updateDisplayName(String username, String name) {
+        return userRepository.findByUsername(username).map(user -> {
+            user.updateDisplayName(name);
+            return user.getDisplayName();
+        });
+    }
+
+    @Override
     public Optional<User> handle(SignUpCommand command) {
         if (userRepository.existsByUsername(command.username())) {
             throw new RuntimeException("Username " + command.username() + " is already taken");
@@ -50,6 +59,7 @@ public class UserCommandServiceImpl implements UserCommandService {
 
         var hashedPassword = hashingService.encode(command.password());
         var user = new User(command.username(), hashedPassword, command.roles());
+        user.updateDisplayName(command.name());
         try {
             userRepository.save(user);
             return Optional.of(user);

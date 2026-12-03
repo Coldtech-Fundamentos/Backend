@@ -90,6 +90,25 @@ Backend/
     └── feedback-service/         # Reviews of completed service requests
 ```
 
+## Angular integration
+
+Run Angular in development mode against the Gateway on port 8080. These contracts
+use the extracted IAM, Assets and Service Requests destinations configured by
+Compose. For a native run, set the service URLs described above.
+
+- A maintenance request returns the site and equipment names verified at creation
+  and the technician name verified at assignment. Only request participants can
+  read the request. Older rows may have null names and clients can display the IDs.
+- Equipment creation accepts an optional numeric `currentTemperature` in °C.
+  Assets records it alongside equipment creation in one transaction.
+  Submit further measurements with `POST /api/v1/equipment/{id}/readings`
+  and a JSON body such as `{"temperature":-3.5}`. Assets assigns the UTC
+  recording time. `GET /api/v1/equipment/readings` returns the caller's readings
+  in chronological order and accepts an optional numeric `equipmentId` filter.
+- Sign-up accepts an optional display name (`name`). Sign-in returns it.
+  Authenticated users can change their own name with
+  `PUT /api/v1/users/me/profile` and a JSON body containing `name`.
+
 ## Test without the local stack
 
 Use JDK 21 and the Maven Wrapper (`bash mvnw` on Linux/macOS):
