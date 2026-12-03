@@ -21,6 +21,7 @@ import java.util.Map;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class IamRoutingTests {
+    private static final String PRESENTATION_ORIGIN = "https://presentation.example";
     private static final HttpServer IAM = upstream("iam");
     private static final HttpServer MONOLITH = upstream("monolith");
     private static final HttpServer ASSETS = upstream("assets");
@@ -47,6 +48,10 @@ class IamRoutingTests {
                         if (authorization != null) {
                             exchange.getResponseHeaders().set("X-Authorization", authorization);
                         }
+                        String origin = exchange.getRequestHeaders().getFirst("Origin");
+                        if (origin != null) {
+                            exchange.getResponseHeaders().set("X-Upstream-Origin", origin);
+                        }
                         exchange.sendResponseHeaders(200, body.length == 0 ? -1 : body.length);
                         exchange.getResponseBody().write(body);
                         exchange.close();
@@ -68,6 +73,7 @@ class IamRoutingTests {
         properties.add("SERVICE_REQUESTS_SERVICE_URL", () -> url(SERVICE_REQUESTS));
         properties.add("TECHNICIANS_SERVICE_URL", () -> url(TECHNICIANS));
         properties.add("FEEDBACK_SERVICE_URL", () -> url(FEEDBACK));
+        properties.add("ANGULAR_PRESENTATION_ORIGIN", () -> PRESENTATION_ORIGIN);
     }
 
     private static String url(HttpServer server) {
@@ -84,6 +90,34 @@ class IamRoutingTests {
         SERVICE_REQUESTS.stop(0);
         TECHNICIANS.stop(0);
         FEEDBACK.stop(0);
+    }
+
+    @Test
+    void validatesThePresentationOriginBeforeForwardingToIam() throws Exception {
+        var client = HttpClient.newHttpClient();
+        var uri = URI.create("http://localhost:" + port + "/api/v1/authentication/sign-in");
+        var accepted =
+                client.send(
+                        HttpRequest.newBuilder(uri)
+                                .header("Origin", PRESENTATION_ORIGIN)
+                                .POST(HttpRequest.BodyPublishers.noBody())
+                                .build(),
+                        HttpResponse.BodyHandlers.discarding());
+        assertThat(accepted.statusCode()).isEqualTo(200);
+        assertThat(accepted.headers().firstValue("Access-Control-Allow-Origin"))
+                .contains(PRESENTATION_ORIGIN);
+        assertThat(accepted.headers().firstValue("X-Upstream")).contains("iam");
+        assertThat(accepted.headers().firstValue("X-Upstream-Origin")).isEmpty();
+
+        var rejected =
+                client.send(
+                        HttpRequest.newBuilder(uri)
+                                .header("Origin", "https://untrusted.example")
+                                .POST(HttpRequest.BodyPublishers.noBody())
+                                .build(),
+                        HttpResponse.BodyHandlers.discarding());
+        assertThat(rejected.statusCode()).isEqualTo(403);
+        assertThat(rejected.headers().firstValue("X-Upstream")).isEmpty();
     }
 
     @Test
