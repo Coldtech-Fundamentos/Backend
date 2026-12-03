@@ -1,51 +1,107 @@
-# Frigora Platform Backend
+# Frigora Backend
 
-[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
-[![Spring Boot 4.0.6](https://img.shields.io/badge/Spring_Boot-4.0.6-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-[![Spring Cloud 2025.1.4](https://img.shields.io/badge/Spring_Cloud-2025.1.4-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-cloud)
-[![Maven](https://img.shields.io/badge/Maven-Wrapper-C71A36?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
-[![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
+Frigora manages refrigeration equipment, sites, alerts and maintenance. The
+backend is migrating from a Spring Boot monolith to independent services. The
+API Gateway is the frontend's entry point; Spring Boot 4, Java 21 and MySQL 8.4
+power the local stack.
 
-Backend for Frigora, a refrigeration monitoring and maintenance platform. The root Maven project is the original monolith. The API Gateway, Reporting Service, IAM Service and Assets Service are independent Maven projects under `services/`. The migration to microservices is in progress. See [IAM extraction and local setup](services/iam-service/README.md) for the opt-in JWT identity mode and [Assets extraction and local setup](services/assets-service/README.md); authentication remains routed to the monolith by default.
+## Run the local stack
 
-## Run locally
+Install Docker with Compose v2 or newer. From the repository root:
 
-Install JDK 21 and Git. Clone the repository and start the Gateway from the repository root:
+```powershell
+Copy-Item .env-example .env
+```
 
-~~~powershell
-git clone --branch develop https://github.com/Coldtech-Fundamentos/Backend.git Backend
-cd Backend
-./mvnw.cmd -f services/api-gateway/pom.xml spring-boot:run
-~~~
+Fill in the blank values in `.env` with local-only passwords and one freshly
+generated HMAC key of at least 32 UTF-8 bytes. Set all `*_JWT_SECRET` variables
+to that same key so IAM tokens work across services. Commit only `.env-example`;
+Compose reads `.env` and passes each app only its required settings.
 
-The Gateway listens on `http://localhost:8080`. It routes `/api/v1/reports/**` to Reporting Service on port 8085 and other `/api/**` requests to the monolith on port 8081. The upstream services must be running to process requests.
+```powershell
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
 
-Before starting the monolith, configure an authorized local test database. Its current configuration uses `ddl-auto=update`; do not run it against a remote database or real data. Reporting Service requires its own MySQL database and environment variables.
+Open [Swagger UI](http://localhost:8080/swagger-ui.html) to browse IAM, Assets,
+Monitoring and Reporting. To try a protected operation, create a synthetic
+account, sign in through IAM, and use the returned token in Swagger's
+**Authorize** dialog. Docker publishes only port `8080` on localhost. The
+applications use separate development databases with persistent volumes.
+Flyway initializes extracted services; the monolith bootstraps its legacy
+schema with Hibernate only in this local Compose setup.
 
-## Repository structure
+Stop the stack with `docker compose down`. Data remains in the volumes.
+Changing `.env` alone does not change users or passwords in existing MySQL
+volumes.
 
-~~~text
+| Gateway route | Destination in Compose | Internal port |
+| --- | --- | --- |
+| `/api/v1/authentication`, `/api/v1/users` | IAM | 8082 |
+| `/api/v1/sites`, `/api/v1/equipment` | Assets | 8083 |
+| `/api/v1/alert` | Monitoring | 8084 |
+| `/api/v1/reports` | Reporting | 8085 |
+| Other `/api/**` paths | Monolith (service requests, interventions, technicians, reviews) | 8081 |
+
+Outside Compose, the Gateway sends IAM, Assets and Monitoring API traffic to the
+monolith unless `IAM_SERVICE_URL`, `ASSETS_SERVICE_URL` and `MONITORING_SERVICE_URL`
+are set for their respective destinations. Reporting defaults to port 8085.
+Swagger fetches service specifications via `/openapi/{service}` and expects the
+independent services to be available. Its requests use the Gateway origin.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for native Maven runs.
+
+## Repository layout
+
+```text
 Backend/
-├── README.md
-├── CONTRIBUTING.md
-├── AGENTS.md
-├── .editorconfig
+├── .github/workflows/backend-ci.yml
+├── .env-example
+├── .dockerignore
 ├── .gitignore
-├── pom.xml                 # Monolith
+├── AGENTS.md
+├── CONTRIBUTING.md
+├── Dockerfile                    # Monolith image
+├── docker-compose.yml            # Local Gateway, apps and MySQL databases
+├── docs/
+│   └── 5.4.1-deployment.md
+├── pom.xml                       # Monolith Maven project
 ├── mvnw / mvnw.cmd
-├── src/                    # Monolith source
+├── src/
+│   ├── main/                     # Monolith code and configuration
+│   └── test/                     # Monolith tests
 └── services/
-    ├── api-gateway/
-    ├── iam-service/
-    ├── assets-service/
-    └── reporting-service/
-~~~
+    ├── api-gateway/              # Routing, CORS and centralized Swagger UI
+    ├── iam-service/              # Authentication and users
+    ├── assets-service/           # Sites, equipment and Cucumber acceptance tests
+    ├── monitoring-service/       # Alerts; equipment and site IDs are references
+    └── reporting-service/        # Reports
+```
 
-## Contributing
+## Test without the local stack
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, architecture boundaries, Git Flow, commit messages, tests, and pull request guidance.
+Use JDK 21 and the Maven Wrapper (`./mvnw` on Linux/macOS):
 
-## License
+```powershell
+./mvnw.cmd test
+./mvnw.cmd -f services/api-gateway/pom.xml test
+./mvnw.cmd -f services/iam-service/pom.xml test
+./mvnw.cmd -f services/assets-service/pom.xml test
+./mvnw.cmd -f services/monitoring-service/pom.xml test
+./mvnw.cmd -f services/reporting-service/pom.xml test
+```
 
-This project is licensed under the MIT License. See [LICENSE.md](LICENSE.md).
+The Assets [Gherkin scenarios](services/assets-service/src/test/resources/features/asset-ownership.feature)
+run under Maven with real HTTP requests to a test app backed by H2, with Flyway
+and synthetic JWTs. The Gateway tests use disposable HTTP upstreams. The
+monolith's MySQL Testcontainers tests are skipped when Docker is unavailable.
+The H2 and routing suites do not replace a full Compose test.
+
+## Deployment and data ownership
+
+See [5.4.1 — Deployment](docs/5.4.1-deployment.md) for the local topology and
+the remaining work for a cloud rollout and credential rotation. The stack
+initializes empty databases: importing historical IDs and switching existing
+traffic are separate steps.
+
+Licensed under the [MIT License](LICENSE.md).
