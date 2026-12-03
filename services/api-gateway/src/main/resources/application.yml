@@ -32,6 +32,27 @@ spring:
               uri: ${REPORTING_SERVICE_URL:http://localhost:8085}
               predicates:
                 - Path=/api/v1/reports,/api/v1/reports/**
+            - id: iam-openapi
+              uri: ${IAM_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/openapi/iam
+                - Method=GET
+              filters:
+                - SetPath=/v3/api-docs
+            - id: assets-openapi
+              uri: ${ASSETS_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/openapi/assets
+                - Method=GET
+              filters:
+                - SetPath=/v3/api-docs
+            - id: reporting-openapi
+              uri: ${REPORTING_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/openapi/reporting
+                - Method=GET
+              filters:
+                - SetPath=/v3/api-docs
             - id: monolith
               order: 0
               uri: ${MONOLITH_URL:http://localhost:8081}
@@ -47,3 +68,13 @@ spring:
                 allowedHeaders: [Authorization, Content-Type, Accept]
                 allowCredentials: true
                 maxAge: 3600
+springdoc:
+  swagger-ui:
+    disable-swagger-default-url: true
+    urls:
+      - name: IAM
+        url: /openapi/iam
+      - name: Assets
+        url: /openapi/assets
+      - name: Reporting
+        url: /openapi/reporting

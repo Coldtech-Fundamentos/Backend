@@ -35,6 +35,17 @@ class AssetsApiTests {
     @Autowired private MockMvc mvc;
 
     @Test
+    void exposesOpenApiForBothRoutes() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.servers[0].url").value("/"))
+                .andExpect(jsonPath("$.paths['/api/v1/sites'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/equipment'].post").exists())
+                .andExpect(
+                        jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"));
+    }
+
+    @Test
     void bothAssetRoutesRequireAnIamJwt() throws Exception {
         mvc.perform(get("/api/v1/sites")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/equipment")).andExpect(status().isUnauthorized());

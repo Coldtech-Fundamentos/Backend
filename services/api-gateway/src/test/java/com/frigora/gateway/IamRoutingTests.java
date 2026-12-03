@@ -37,10 +37,11 @@ class IamRoutingTests {
                         exchange.getResponseHeaders()
                                 .set("X-Path", exchange.getRequestURI().toString());
                         exchange.getResponseHeaders().set("X-Method", exchange.getRequestMethod());
-                        exchange.getResponseHeaders()
-                                .set(
-                                        "X-Authorization",
-                                        exchange.getRequestHeaders().getFirst("Authorization"));
+                        String authorization =
+                                exchange.getRequestHeaders().getFirst("Authorization");
+                        if (authorization != null) {
+                            exchange.getResponseHeaders().set("X-Authorization", authorization);
+                        }
                         exchange.sendResponseHeaders(200, body.length == 0 ? -1 : body.length);
                         exchange.getResponseBody().write(body);
                         exchange.close();
@@ -70,6 +71,33 @@ class IamRoutingTests {
         MONOLITH.stop(0);
         ASSETS.stop(0);
         REPORTING.stop(0);
+    }
+
+    @Test
+    void swaggerUiUsesGatewayRoutesForAllThreeSpecifications() throws Exception {
+        var client = HttpClient.newHttpClient();
+        var config =
+                client.send(
+                        HttpRequest.newBuilder(
+                                        URI.create(
+                                                "http://localhost:"
+                                                        + port
+                                                        + "/v3/api-docs/swagger-config"))
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+        assertThat(config.statusCode()).isEqualTo(200);
+        for (String service : List.of("iam", "assets", "reporting")) {
+            String path = "/openapi/" + service;
+            assertThat(config.body()).contains(path);
+            var response =
+                    client.send(
+                            HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.headers().firstValue("X-Upstream")).contains(service);
+            assertThat(response.headers().firstValue("X-Path")).contains("/v3/api-docs");
+        }
     }
 
     @Test

@@ -12,6 +12,7 @@ import com.frigora.frigoraplatform.shared.interfaces.rest.resources.MessageResou
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.http.MediaType;
@@ -49,6 +50,7 @@ public class AuthenticationController {
      */
     @PostMapping("/sign-in")
     @Operation(summary = "Sign-in", description = "Sign-in with the provided credentials.")
+    @SecurityRequirements
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -78,6 +80,7 @@ public class AuthenticationController {
      */
     @PostMapping("/sign-up")
     @Operation(summary = "Sign-up", description = "Sign-up with the provided credentials.")
+    @SecurityRequirements
     @ApiResponses(
             value = {
                 @ApiResponse(responseCode = "200", description = "User created successfully."),
