@@ -25,10 +25,17 @@ Each independent service requires its own `pom.xml`; these files are source conf
 | IAM Service | `services/iam-service/pom.xml` | Port 8082; requires `IAM_DB_USERNAME`, `IAM_DB_PASSWORD`, `IAM_JWT_SECRET`; optional `IAM_DB_HOST`, `IAM_DB_PORT`; exclusive `frigora_iam_db` schema |
 | Assets Service | `services/assets-service/pom.xml` | Port 8083; requires `ASSETS_DB_USERNAME`, `ASSETS_DB_PASSWORD`, and `ASSETS_JWT_SECRET`; optional `ASSETS_DB_HOST`, `ASSETS_DB_PORT`; exclusive `frigora_assets_db` schema |
 | Monitoring Service | `services/monitoring-service/pom.xml` | Port 8084; requires `MONITORING_DB_USERNAME`, `MONITORING_DB_PASSWORD`, and `MONITORING_JWT_SECRET`; optional `MONITORING_DB_HOST`, `MONITORING_DB_PORT`; exclusive `frigora_monitoring_db` schema |
+| Service Requests | `services/service-requests-service/pom.xml` | Port 8086; `SERVICE_REQUESTS_DB_USERNAME`, `SERVICE_REQUESTS_DB_PASSWORD`, `IAM_JWT_SECRET`; optional `SERVICE_REQUESTS_DB_HOST`, `SERVICE_REQUESTS_DB_PORT`; exclusive `frigora_service_requests_db` schema |
+| Technicians | `services/technicians-service/pom.xml` | Port 8087; `TECHNICIANS_DB_USERNAME`, `TECHNICIANS_DB_PASSWORD`, `IAM_JWT_SECRET`; optional `TECHNICIANS_DB_HOST`, `TECHNICIANS_DB_PORT`; exclusive `frigora_technicians_db` schema |
+| Feedback | `services/feedback-service/pom.xml` | Port 8088; `FEEDBACK_DB_USERNAME`, `FEEDBACK_DB_PASSWORD`, `IAM_JWT_SECRET`; optional `FEEDBACK_DB_HOST`, `FEEDBACK_DB_PORT`; exclusive `frigora_feedback_db` schema |
 
-Gateway optionally accepts `IAM_SERVICE_URL`, `ASSETS_SERVICE_URL` and
-`MONITORING_SERVICE_URL` to route the corresponding endpoints to the extracted
-services; otherwise those API routes use `MONOLITH_URL`. Read
+Gateway optionally accepts `IAM_SERVICE_URL`, `ASSETS_SERVICE_URL`,
+`MONITORING_SERVICE_URL`, `SERVICE_REQUESTS_SERVICE_URL`, `TECHNICIANS_SERVICE_URL`
+and `FEEDBACK_SERVICE_URL` to route the corresponding endpoints to the extracted
+services; otherwise those API routes use `MONOLITH_URL`. Service Requests uses
+the IAM, Assets and Technicians URLs for validation, and Feedback uses
+`SERVICE_REQUESTS_SERVICE_URL`. During native runs these clients default to the
+local service ports listed above. Read
 [the IAM transition and test setup](services/iam-service/README.md) before
 opting in. The monolith also requires `MONOLITH_JWT_IDENTITY_ENABLED=true` and the
 same external HMAC key in `AUTHORIZATION_JWT_SECRET` to accept IAM-only users.
@@ -59,7 +66,7 @@ The independent services use separate databases. Flyway initializes their empty 
 ## Data and secrets
 
 - Use only authorized local test databases and synthetic data for development.
-- The monolith defaults to `ddl-auto=validate`. Compose uses `update` only for the isolated local legacy database; use an explicitly initialized schema in other environments.
+- The monolith uses `ddl-auto=validate`. Compose enables Flyway for the isolated legacy database; use an explicitly initialized schema in other environments.
 - Do not run destructive SQL or migrations against remote databases or real data.
 - Do not enable dual writes between the monolith and an extracted service. Define and review a migration, cutover, and rollback plan before transferring data ownership.
 - Never commit credentials, JWT secrets, local environment files, or sensitive logs.

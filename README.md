@@ -24,17 +24,21 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Open [Swagger UI](http://localhost:8080/swagger-ui.html) to browse IAM, Assets,
-Monitoring and Reporting. To try a protected operation, create a synthetic
+Open [Swagger UI](http://localhost:8080/swagger-ui.html) to browse the seven
+service APIs. To try a protected operation, create a synthetic
 account, sign in through IAM, and use the returned token in Swagger's
 **Authorize** dialog. Docker publishes only port `8080` on localhost. The
 applications use separate development databases with persistent volumes.
-Flyway initializes extracted services; the monolith bootstraps its legacy
-schema with Hibernate only in this local Compose setup.
+Flyway initializes each schema in Compose, then Hibernate validates it.
+The monolith's initial migration also adopts existing local Compose volumes:
+it records a baseline and creates missing tables without replacing existing
+ones or deleting their data.
 
 Stop the stack with `docker compose down`. Data remains in the volumes.
 Changing `.env` alone does not change users or passwords in existing MySQL
-volumes.
+volumes. If you already have a `.env`, add the `SERVICE_REQUESTS_DB_*`,
+`TECHNICIANS_DB_*` and `FEEDBACK_DB_*` settings from `.env-example` before
+starting the updated stack.
 
 | Gateway route | Destination in Compose | Internal port |
 | --- | --- | --- |
@@ -42,11 +46,16 @@ volumes.
 | `/api/v1/sites`, `/api/v1/equipment` | Assets | 8083 |
 | `/api/v1/alert` | Monitoring | 8084 |
 | `/api/v1/reports` | Reporting | 8085 |
-| Other `/api/**` paths | Monolith (service requests, interventions, technicians, reviews) | 8081 |
+| `/api/v1/service-requests`, `/api/v1/interventions` | Service Requests | 8086 |
+| `/api/v1/technicians` | Technicians | 8087 |
+| `/api/v1/reviews` | Feedback | 8088 |
+| Other `/api/**` paths | Monolith | 8081 |
 
-Outside Compose, the Gateway sends IAM, Assets and Monitoring API traffic to the
-monolith unless `IAM_SERVICE_URL`, `ASSETS_SERVICE_URL` and `MONITORING_SERVICE_URL`
-are set for their respective destinations. Reporting defaults to port 8085.
+Outside Compose, the Gateway uses the monolith for these API routes unless
+their service URLs are configured. Reporting defaults to port 8085. See the
+[service configuration](CONTRIBUTING.md#development-setup) for the opt-in URLs
+and the [context cutover notes](docs/5.4.1-deployment.md#context-cutovers) before
+switching existing traffic.
 Swagger fetches service specifications via `/openapi/{service}` and expects the
 independent services to be available. Its requests use the Gateway origin.
 See [CONTRIBUTING.md](CONTRIBUTING.md) for native Maven runs.
@@ -75,7 +84,10 @@ Backend/
     ├── iam-service/              # Authentication and users
     ├── assets-service/           # Sites, equipment and Cucumber acceptance tests
     ├── monitoring-service/       # Alerts; equipment and site IDs are references
-    └── reporting-service/        # Reports
+    ├── reporting-service/        # Reports
+    ├── service-requests-service/ # Service requests and interventions
+    ├── technicians-service/      # Technician roster by provider
+    └── feedback-service/         # Reviews of completed service requests
 ```
 
 ## Test without the local stack
@@ -89,6 +101,9 @@ Use JDK 21 and the Maven Wrapper (`bash mvnw` on Linux/macOS):
 ./mvnw.cmd -f services/assets-service/pom.xml test
 ./mvnw.cmd -f services/monitoring-service/pom.xml test
 ./mvnw.cmd -f services/reporting-service/pom.xml test
+./mvnw.cmd -f services/service-requests-service/pom.xml test
+./mvnw.cmd -f services/technicians-service/pom.xml test
+./mvnw.cmd -f services/feedback-service/pom.xml test
 ```
 
 The Assets [Gherkin scenarios](services/assets-service/src/test/resources/features/asset-ownership.feature)
