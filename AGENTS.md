@@ -7,7 +7,7 @@ These instructions apply to the entire repository. Read the root `README.md` and
 - Keep changes within the user's requested scope. Do not add services, directories, dependencies, architectural layers, or contract changes without authorization.
 - Respect the boundaries between the monolith and extracted services. Do not move bounded contexts or change data ownership without an explicit decision.
 - Preserve existing routes, DTOs, enums, JSON, and HTTP semantics unless the user approves a contract change.
-- Do not connect the monolith to a remote database or run destructive SQL. Use authorized local test databases. The monolith defaults to `ddl-auto=validate`; Compose enables `update` only for the isolated local monolith database.
+- Do not connect the monolith to a remote database or run destructive SQL. Use authorized local test databases. The monolith uses `ddl-auto=validate`; the Compose profile runs Flyway against the isolated local monolith database.
 - Keep Reporting Service on its separate database. Do not enable dual writes or fallback to the old monolith implementation.
 - Do not use Docker, Docker Compose, or Testcontainers in the current workflow unless the user explicitly requests it.
 - Never expose credentials, tokens, or secrets in files, commands, logs, or responses.

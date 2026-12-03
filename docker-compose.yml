@@ -35,8 +35,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://monolith-db:3306/frigora_monolith_db?serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:?Set the monolith database user}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set the monolith database password}
-      # Only for bootstrapping the isolated legacy development schema.
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_PROFILES_ACTIVE: compose
       AUTHORIZATION_JWT_SECRET: ${AUTHORIZATION_JWT_SECRET:?Set the monolith JWT key}
       MONOLITH_JWT_IDENTITY_ENABLED: "true"
     depends_on:
