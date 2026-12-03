@@ -14,6 +14,8 @@ import java.util.Optional;
  * <p>This interface represents the service to handle user commands.
  */
 public interface UserCommandService {
+    Optional<String> updateDisplayName(String username, String name);
+
     /**
      * Handle sign in command
      *

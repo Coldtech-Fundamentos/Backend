@@ -86,7 +86,7 @@ public class AuthenticationController {
                 @ApiResponse(responseCode = "200", description = "User created successfully."),
                 @ApiResponse(responseCode = "400", description = "Bad request.")
             })
-    public ResponseEntity<?> signUp(@RequestBody SignUpResource signUpResource) {
+    public ResponseEntity<?> signUp(@jakarta.validation.Valid @RequestBody SignUpResource signUpResource) {
         var signUpCommand =
                 SignUpCommandFromResourceAssembler.toCommandFromResource(signUpResource);
         var user = userCommandService.handle(signUpCommand);

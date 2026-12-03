@@ -26,7 +26,7 @@ public class IamContextFacade {
     private final UserQueryService userQueryService;
 
     public long createUser(String username, String password, Roles role) {
-        var signUpCommand = new SignUpCommand(username, password, role);
+        var signUpCommand = new SignUpCommand(username, password, role, null);
         userCommandService.handle(signUpCommand);
         var query = new GetUserByUsernameQuery(username);
         var result = userQueryService.handle(query);

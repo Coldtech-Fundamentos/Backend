@@ -64,7 +64,7 @@ public class IamServiceApplicationTests {
     void registrationLoginRolesAndUserRoutesPreserveContracts() throws Exception {
         for (String role : new String[] {"Owner", "Provider"}) {
             var registration = post("sign-up", """
-                    {"username":"test-%s","password":"synthetic-password","roles":"%s"}
+                    {"username":"test-%s","password":"synthetic-password","roles":"%s","name":"Initial name"}
                     """.formatted(role, role));
             assertThat(registration.statusCode()).isEqualTo(200);
             assertThat(json.readTree(registration.body()).path("message").asText())
@@ -81,6 +81,12 @@ public class IamServiceApplicationTests {
             assertThat(authenticated.path("username").asText()).isEqualTo(stored.getUsername());
             assertThat(authenticated.path("role").asText()).isEqualTo(role);
             String token = authenticated.path("token").asText();
+            assertThat(authenticated.path("name").asText()).isEqualTo("Initial name");
+            var change = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/users/me/profile"))
+                    .header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
+                    .PUT(HttpRequest.BodyPublishers.ofString("{\"name\":\"Updated name\"}")).build();
+            assertThat(client.send(change, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+            assertThat(users.findByUsername(stored.getUsername()).orElseThrow().getDisplayName()).isEqualTo("Updated name");
             var byId = get("/api/v1/users/" + stored.getId(), token);
             assertThat(byId.statusCode()).isEqualTo(200);
             assertThat(json.readTree(byId.body()).size()).isEqualTo(2);

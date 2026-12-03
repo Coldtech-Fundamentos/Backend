@@ -32,6 +32,13 @@ public class User extends AuditableAbstractAggregateRoot<User> {
     @JsonIgnore
     private String password;
 
+    @Column(name = "display_name", length = 100)
+    private String displayName;
+
+    public void updateDisplayName(String value) {
+        this.displayName = value == null || value.isBlank() ? null : value.strip();
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role")
     private Roles role;

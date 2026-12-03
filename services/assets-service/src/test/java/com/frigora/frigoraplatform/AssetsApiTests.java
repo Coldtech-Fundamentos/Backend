@@ -102,7 +102,7 @@ class AssetsApiTests {
                                         .content(
                                                 """
 {"model":"M1","type":"freezer","serial":"S-51","status":"active",
- "name":"Freezer 1","manufacturer":"Frigora","online":true,
+ "name":"Freezer 1","manufacturer":"Frigora","online":true,"currentTemperature":-3.5,
  "ownerId":999}
 """))
                         .andExpect(status().isCreated())
@@ -116,6 +116,18 @@ class AssetsApiTests {
         long id =
                 new tools.jackson.databind.ObjectMapper().readTree(equipment).get("id").longValue();
 
+        mvc.perform(get("/api/v1/equipment/readings").param("equipmentId", String.valueOf(id))
+                        .header("Authorization", bearer(51)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].temperature").value(-3.5));
+        mvc.perform(get("/api/v1/equipment/readings").header("Authorization", bearer(52)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(post("/api/v1/equipment/" + id + "/readings").header("Authorization", bearer(52))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"temperature\":2}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/equipment/" + id + "/readings").header("Authorization", bearer(51))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"temperature\":2}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.temperature").value(2));
         mvc.perform(get("/api/v1/equipment").header("Authorization", bearer(51)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(id));

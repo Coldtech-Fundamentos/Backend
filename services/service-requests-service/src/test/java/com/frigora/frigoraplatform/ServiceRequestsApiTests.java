@@ -2,6 +2,7 @@ package com.frigora.frigoraplatform;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -59,6 +60,8 @@ class ServiceRequestsApiTests {
                                 .contentType("application/json")
                                 .content(CREATE.formatted(22)))
                 .andExpect(status().isForbidden());
+        when(references.verifyCreation(21, 8, 9, 31, owner))
+                .thenReturn(new ServiceRequestReferences.VerifiedAssets("North", "Freezer"));
         String path =
                 mvc.perform(
                                 post(REQUESTS)
@@ -77,6 +80,9 @@ class ServiceRequestsApiTests {
                         .getHeader("Location");
         verify(references).verifyCreation(21, 8, 9, 31, owner);
 
+        mvc.perform(get(path).header("Authorization", provider))
+                .andExpect(jsonPath("$.siteName").value("North"))
+                .andExpect(jsonPath("$.equipmentName").value("Freezer"));
         mvc.perform(get(path).header("Authorization", other)).andExpect(status().isNotFound());
         mvc.perform(patch(path + "/accept").header("Authorization", other))
                 .andExpect(status().isNotFound());

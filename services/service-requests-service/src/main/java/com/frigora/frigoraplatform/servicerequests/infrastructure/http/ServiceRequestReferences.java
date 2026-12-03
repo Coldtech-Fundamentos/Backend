@@ -33,7 +33,9 @@ public class ServiceRequestReferences {
         technicians = builder.baseUrl(techniciansUrl).build();
     }
 
-    public void verifyCreation(
+    public record VerifiedAssets(String siteName, String equipmentName) {}
+
+    public VerifiedAssets verifyCreation(
             int ownerId, int siteId, int equipmentId, int providerId, String authorization) {
         var site = get(assets, "/api/v1/sites/{id}", authorization, AssetReference.class, siteId);
         var equipment =
@@ -52,9 +54,10 @@ public class ServiceRequestReferences {
                 || Arrays.stream(providers).noneMatch(provider -> provider.id() == providerId)) {
             throw invalidReference();
         }
+        return new VerifiedAssets(site.name(), equipment.name());
     }
 
-    public void verifyTechnician(int providerId, int technicianId, String authorization) {
+    public String verifyTechnician(int providerId, int technicianId, String authorization) {
         var technician =
                 get(
                         technicians,
@@ -65,6 +68,7 @@ public class ServiceRequestReferences {
         if (technician.id() != technicianId || technician.providerId() != providerId) {
             throw invalidReference();
         }
+        return technician.name();
     }
 
     private static <T> T get(
@@ -98,11 +102,11 @@ public class ServiceRequestReferences {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AssetReference(int id, int ownerId) {}
+    private record AssetReference(int id, int ownerId, String name) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record ProviderReference(int id) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private record TechnicianReference(int id, int providerId) {}
+    private record TechnicianReference(int id, int providerId, String name) {}
 }

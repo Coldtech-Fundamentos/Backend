@@ -17,4 +17,5 @@ public record CreateEquipmentResource(
         Float setPoint,
         @NotBlank String name,
         @NotBlank String manufacturer,
-        @NotNull Boolean online) {}
+        @NotNull Boolean online,
+        Double currentTemperature) {}
