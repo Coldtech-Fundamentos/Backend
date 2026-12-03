@@ -17,6 +17,7 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       MONOLITH_URL: http://monolith:8081
+      ANGULAR_PRESENTATION_ORIGIN: ${ANGULAR_PRESENTATION_ORIGIN:-http://localhost:4200}
       IAM_SERVICE_URL: http://iam-service:8082
       ASSETS_SERVICE_URL: http://assets-service:8083
       MONITORING_SERVICE_URL: http://monitoring-service:8084
