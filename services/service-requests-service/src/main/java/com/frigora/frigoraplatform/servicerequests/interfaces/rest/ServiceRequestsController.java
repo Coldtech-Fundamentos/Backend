@@ -6,6 +6,7 @@ import com.frigora.frigoraplatform.servicerequests.application.internal.ServiceR
 import com.frigora.frigoraplatform.servicerequests.domain.model.commands.CreateServiceRequestCommand;
 import com.frigora.frigoraplatform.servicerequests.domain.model.valueobjects.ServiceRequestStatus.EServiceRequestStatus;
 import com.frigora.frigoraplatform.servicerequests.interfaces.rest.resources.AssignTechnicianToServiceRequestResource;
+import com.frigora.frigoraplatform.servicerequests.interfaces.rest.resources.AvailableServiceRequestResource;
 import com.frigora.frigoraplatform.servicerequests.interfaces.rest.resources.CreateServiceRequestResource;
 import com.frigora.frigoraplatform.servicerequests.interfaces.rest.resources.ServiceRequestResource;
 import com.frigora.frigoraplatform.servicerequests.interfaces.rest.transform.CreateServiceRequestCommandFromResourceAssembler;
@@ -74,6 +75,20 @@ public class ServiceRequestsController {
         return toResourceFromEntity(requests.get(serviceRequestId, actor));
     }
 
+    @GetMapping("/available")
+    @Operation(operationId = "ListAvailableServiceRequests")
+    public List<AvailableServiceRequestResource> listAvailableServiceRequests(
+            @AuthenticationPrincipal JwtIdentity actor) {
+        return requests.available(actor).stream()
+                .map(
+                        request ->
+                                new AvailableServiceRequestResource(
+                                        request.getId(),
+                                        request.getType().getType(),
+                                        request.getPriority().getPriority()))
+                .toList();
+    }
+
     @GetMapping("/requester/{requesterId}")
     @Operation(operationId = "GetServiceRequestsByRequesterId")
     public List<ServiceRequestResource> getServiceRequestsByRequesterId(
@@ -107,8 +122,7 @@ public class ServiceRequestsController {
     @Operation(operationId = "AcceptServiceRequest")
     public ServiceRequestResource acceptServiceRequest(
             @AuthenticationPrincipal JwtIdentity actor, @PathVariable int serviceRequestId) {
-        return toResourceFromEntity(
-                requests.transition(serviceRequestId, EServiceRequestStatus.ACCEPTED, actor));
+        return toResourceFromEntity(requests.accept(serviceRequestId, actor));
     }
 
     @PatchMapping("/{serviceRequestId}/reject")

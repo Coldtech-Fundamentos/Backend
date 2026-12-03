@@ -45,14 +45,22 @@ public class ServiceRequestReferences {
                         authorization,
                         AssetReference.class,
                         equipmentId);
-        var providers =
-                get(iam, "/api/v1/users/role/Provider", authorization, ProviderReference[].class);
         if (site.id() != siteId
                 || site.ownerId() != ownerId
                 || equipment.id() != equipmentId
-                || equipment.ownerId() != ownerId
-                || Arrays.stream(providers).noneMatch(provider -> provider.id() == providerId)) {
+                || equipment.ownerId() != ownerId) {
             throw invalidReference();
+        }
+        if (providerId != 0) {
+            var providers =
+                    get(
+                            iam,
+                            "/api/v1/users/role/Provider",
+                            authorization,
+                            ProviderReference[].class);
+            if (Arrays.stream(providers).noneMatch(provider -> provider.id() == providerId)) {
+                throw invalidReference();
+            }
         }
         return new VerifiedAssets(site.name(), equipment.name());
     }

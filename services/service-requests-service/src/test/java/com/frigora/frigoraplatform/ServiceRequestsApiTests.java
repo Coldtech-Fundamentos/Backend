@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,6 +27,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 @SpringBootTest(
         properties = {
@@ -48,6 +51,78 @@ class ServiceRequestsApiTests {
 
     @Autowired private MockMvc mvc;
     @MockitoBean private ServiceRequestReferences references;
+
+    @Test
+    void listsOnlyRedactedOpenRequestsAndAllowsExactlyOneProviderToClaim() throws Exception {
+        String owner = bearer(121, "Owner");
+        String first = bearer(131, "Provider");
+        String second = bearer(132, "Provider");
+        when(references.verifyCreation(121, 8, 9, 0, owner))
+                .thenReturn(
+                        new ServiceRequestReferences.VerifiedAssets(
+                                "Private site", "Private equipment"));
+        String path =
+                mvc.perform(
+                                post(REQUESTS)
+                                        .header("Authorization", owner)
+                                        .contentType("application/json")
+                                        .content(
+                                                """
+                                                {"siteId":8,"equipmentId":9,"type":"corrective",
+                                                 "priority":"high","description":"Private notes"}
+                                                """))
+                        .andExpect(status().isCreated())
+                        .andExpect(jsonPath("$.assignedTo").value(0))
+                        .andReturn()
+                        .getResponse()
+                        .getHeader("Location");
+        String id = path.substring(path.lastIndexOf('/') + 1);
+        String listing = REQUESTS + "/available";
+        mvc.perform(get(listing)).andExpect(status().isUnauthorized());
+        mvc.perform(get(listing).header("Authorization", owner)).andExpect(status().isForbidden());
+        for (String provider : new String[] {first, second}) {
+            mvc.perform(get(listing).header("Authorization", provider))
+                    .andExpect(status().isOk())
+                    .andExpect(
+                            content()
+                                    .json(
+                                            "[{\"id\":"
+                                                    + id
+                                                    + ",\"type\":\"corrective\",\"priority\":\"high\"}]",
+                                            org.springframework.test.json.JsonCompareMode.STRICT));
+            mvc.perform(get(path).header("Authorization", provider))
+                    .andExpect(status().isNotFound());
+            mvc.perform(patch(path + "/reject").header("Authorization", provider))
+                    .andExpect(status().isNotFound());
+        }
+        var firstClaim = CompletableFuture.supplyAsync(() -> claim(path, first));
+        var secondClaim = CompletableFuture.supplyAsync(() -> claim(path, second));
+        boolean firstWon = firstClaim.get() == 200;
+        org.junit.jupiter.api.Assertions.assertEquals(firstWon ? 404 : 200, secondClaim.get());
+        if (!firstWon) {
+            org.junit.jupiter.api.Assertions.assertEquals(404, firstClaim.get());
+        }
+        String winner = firstWon ? first : second;
+        String loser = firstWon ? second : first;
+        mvc.perform(get(listing).header("Authorization", loser)).andExpect(content().json("[]"));
+        mvc.perform(get(path).header("Authorization", loser)).andExpect(status().isNotFound());
+        mvc.perform(patch(path + "/accept").header("Authorization", winner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.siteName").value("Private site"));
+        mvc.perform(get(path).header("Authorization", owner))
+                .andExpect(jsonPath("$.assignedTo").value(firstWon ? 131 : 132));
+    }
+
+    private int claim(String path, String provider) {
+        try {
+            return mvc.perform(patch(path + "/accept").header("Authorization", provider))
+                    .andReturn()
+                    .getResponse()
+                    .getStatus();
+        } catch (Exception exception) {
+            throw new CompletionException(exception);
+        }
+    }
 
     @Test
     void checksParticipantsAndReferencesThroughoutRequestLifecycle() throws Exception {
