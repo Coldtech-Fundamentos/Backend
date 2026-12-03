@@ -80,7 +80,7 @@ Backend/
 
 ## Test without the local stack
 
-Use JDK 21 and the Maven Wrapper (`./mvnw` on Linux/macOS):
+Use JDK 21 and the Maven Wrapper (`bash mvnw` on Linux/macOS):
 
 ```powershell
 ./mvnw.cmd test
