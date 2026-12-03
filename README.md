@@ -96,6 +96,19 @@ Run Angular in development mode against the Gateway on port 8080. These contract
 use the extracted IAM, Assets and Service Requests destinations configured by
 Compose. For a native run, set the service URLs described above.
 
+To present a Vercel-hosted frontend from this computer, use its loopback
+presentation build. Set `ANGULAR_PRESENTATION_ORIGIN` in the local `.env` to
+the exact trusted HTTPS frontend origin (without a trailing slash), then
+recreate the Gateway with `docker compose up -d api-gateway`. Keep the Gateway
+bound to `127.0.0.1`; the presenter's browser connects to it directly.
+
+- Omitting `assignedTo` when creating a service request puts it in the open
+  queue. Signed-in providers can list open requests at
+  `GET /api/v1/service-requests/available`, which returns only ID, type and
+  priority. The existing `PATCH /{id}/accept` operation assigns an open request
+  to the first provider to claim it. Only the owner and assigned provider can
+  read the full request. Existing directly assigned requests remain private.
+
 - A maintenance request returns the site and equipment names verified at creation
   and the technician name verified at assignment. Only request participants can
   read the request. Older rows may have null names and clients can display the IDs.

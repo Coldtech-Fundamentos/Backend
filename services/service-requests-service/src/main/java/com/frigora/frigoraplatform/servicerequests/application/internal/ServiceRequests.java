@@ -40,12 +40,13 @@ public class ServiceRequests {
                         && command.requesterId() != actor.userId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        var assets = references.verifyCreation(
-                actor.userId(),
-                command.siteId(),
-                command.equipmentId(),
-                command.assignedTo(),
-                authorization);
+        var assets =
+                references.verifyCreation(
+                        actor.userId(),
+                        command.siteId(),
+                        command.equipmentId(),
+                        command.assignedTo(),
+                        authorization);
         return requests.save(
                 new ServiceRequest(
                         actor.userId(),
@@ -82,6 +83,32 @@ public class ServiceRequests {
                         actor.userId(), status);
     }
 
+    public List<ServiceRequest> available(JwtIdentity actor) {
+        requireActor(actor, "Provider", actor.userId());
+        return requests.findAllByAssignedToValueAndStatusStatusAndDeletedFalseOrderByIdDesc(
+                0, PENDING);
+    }
+
+    @Transactional
+    public ServiceRequest accept(int id, JwtIdentity actor) {
+        if (!"Provider".equals(actor.role())) {
+            throw notFound();
+        }
+        var request =
+                requests.findForUpdateByIdAndDeletedFalse(id)
+                        .orElseThrow(ServiceRequests::notFound);
+        int assignedTo = request.getAssignedTo().getValue();
+        var current = request.getStatus().getStatus();
+        if (assignedTo != actor.userId() && (assignedTo != 0 || current != PENDING)) {
+            throw notFound();
+        }
+        if (current != ACCEPTED) {
+            requireState(current == PENDING);
+            request.accept(actor.userId());
+        }
+        return request;
+    }
+
     @Transactional
     public ServiceRequest transition(int id, EServiceRequestStatus target, JwtIdentity actor) {
         var request = target == CANCELED ? lockForRequester(id, actor) : lockForProvider(id, actor);
@@ -90,10 +117,6 @@ public class ServiceRequests {
             return request;
         }
         switch (target) {
-            case ACCEPTED -> {
-                requireState(current == PENDING);
-                request.accept();
-            }
             case REJECTED -> {
                 requireState(current == PENDING);
                 request.reject();

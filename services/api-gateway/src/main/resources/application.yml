@@ -112,6 +112,7 @@ spring:
               '[/api/**]':
                 allowedOrigins:
                   - ${ANGULAR_ORIGIN:http://localhost:4200}
+                  - ${ANGULAR_PRESENTATION_ORIGIN:http://localhost:4200}
                 allowedMethods: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS]
                 allowedHeaders: [Authorization, Content-Type, Accept]
                 allowCredentials: true

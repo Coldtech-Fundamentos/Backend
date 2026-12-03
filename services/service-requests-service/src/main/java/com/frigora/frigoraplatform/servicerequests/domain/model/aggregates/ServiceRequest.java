@@ -92,7 +92,8 @@ public class ServiceRequest extends AuditableAbstractAggregateRoot<ServiceReques
     }
 
     // Domain methods
-    public void accept() {
+    public void accept(int providerId) {
+        this.assignedTo = new AssignedTo(providerId);
         this.status = new ServiceRequestStatus(ServiceRequestStatus.EServiceRequestStatus.ACCEPTED);
     }
 

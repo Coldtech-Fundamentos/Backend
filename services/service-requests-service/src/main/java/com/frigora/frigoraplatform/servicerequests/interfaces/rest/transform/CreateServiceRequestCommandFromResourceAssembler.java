@@ -15,7 +15,7 @@ public class CreateServiceRequestCommandFromResourceAssembler {
                 resource.requesterId(),
                 resource.siteId(),
                 resource.equipmentId(),
-                resource.assignedTo(),
+                resource.assignedTo() == null ? 0 : resource.assignedTo(),
                 resource.origin(),
                 ServiceRequestType.EServiceRequestType.valueOf(
                         resource.type().toUpperCase(Locale.ROOT)),

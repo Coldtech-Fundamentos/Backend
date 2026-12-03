@@ -12,6 +12,12 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, Integer> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<ServiceRequest> findForUpdateByIdAndDeletedFalse(int id);
+
+    List<ServiceRequest> findAllByAssignedToValueAndStatusStatusAndDeletedFalseOrderByIdDesc(
+            int providerId, EServiceRequestStatus status);
+
     Optional<ServiceRequest> findByIdAndRequesterIdValueAndDeletedFalse(int id, int requesterId);
 
     Optional<ServiceRequest> findByIdAndAssignedToValueAndDeletedFalse(int id, int providerId);
