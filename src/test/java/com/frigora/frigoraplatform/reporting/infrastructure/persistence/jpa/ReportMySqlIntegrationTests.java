@@ -12,6 +12,8 @@ import com.frigora.frigoraplatform.reporting.domain.model.queries.GetAllReportsB
 import com.frigora.frigoraplatform.reporting.domain.model.queries.GetReportByIdQuery;
 import com.frigora.frigoraplatform.reporting.domain.model.valueobjects.EReportStatus;
 import com.frigora.frigoraplatform.reporting.domain.model.valueobjects.EReportType;
+import com.frigora.frigoraplatform.reporting.domain.services.ReportCommandService;
+import com.frigora.frigoraplatform.reporting.domain.services.ReportQueryService;
 import com.frigora.frigoraplatform.reporting.infrastructure.persistence.jpa.repositories.JpaReportRepository;
 import com.frigora.frigoraplatform.reporting.infrastructure.persistence.jpa.repositories.ReportRepositoryImpl;
 import com.frigora.frigoraplatform.shared.infrastructure.persistence.jpa.configuration.strategy.SnakeCaseWithPluralizedTablePhysicalNamingStrategy;
@@ -96,8 +98,8 @@ class ReportMySqlIntegrationTests {
 
     @Autowired JpaReportRepository jpa;
     @Autowired ReportRepositoryImpl repository;
-    @Autowired ReportCommandServiceImpl commands;
-    @Autowired ReportQueryServiceImpl queries;
+    @Autowired ReportCommandService commands;
+    @Autowired ReportQueryService queries;
     @PersistenceContext EntityManager entityManager;
 
     private Report create(int owner, int equipment) {
